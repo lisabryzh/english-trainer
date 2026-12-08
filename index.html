@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="English">
+<meta name="theme-color" content="#f1f0ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161514" media="(prefers-color-scheme: dark)">
+<title>English trainer</title>
+<style>
+:root{--bg:#f1f0ee;--card:#fff;--sunk:#e9e7e3;--ink:#1b1a18;--muted:#77736c;--line:#e2dfda;--accent:#1b1a18;--on-accent:#fff;--ok:#3d7a4e;--ok-bg:#e4efe6;--bad:#a4453c;--bad-bg:#f6e4e1}
+@media (prefers-color-scheme:dark){:root{--bg:#161514;--card:#22211f;--sunk:#2b2a27;--ink:#efede9;--muted:#9d988f;--line:#34322e;--accent:#efede9;--on-accent:#161514;--ok:#8fc79d;--ok-bg:#1f3325;--bad:#e79a91;--bad-bg:#3b211e}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:28px;font-weight:650;letter-spacing:-.02em;margin:0}
+h2{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--muted)}
+.sub{color:var(--muted);font-size:15px}
+.card{background:var(--card);border-radius:24px;padding:20px;margin-top:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.tile{background:var(--card);border-radius:20px;padding:14px 12px;text-align:center}
+.tile b{display:block;font-size:26px;font-weight:650;line-height:1.15}
+.tile span{font-size:12.5px;color:var(--muted)}
+.bar{height:8px;background:var(--sunk);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;background:var(--sunk);color:var(--ink);min-height:48px;padding:0 20px;font-weight:550}
+button.primary{background:var(--accent);color:var(--on-accent);min-height:56px;width:100%;font-size:18px}
+button.ghost{background:transparent;color:var(--muted);min-height:40px;padding:0 10px;font-weight:500}
+button.small{min-height:40px;font-size:15px;padding:0 16px}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.55}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.stack{display:grid;gap:10px}
+.item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15.5px;align-items:flex-start}
+.item:last-child{border-bottom:0;padding-bottom:0}
+.tag{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.days{display:flex;gap:5px;align-items:flex-end;height:54px}
+.days i{flex:1;background:var(--sunk);border-radius:5px;min-height:5px}
+.days i.hit{background:var(--accent)}
+#play,#list{display:none}
+.kind{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.prompt{font-size:23px;font-weight:600;line-height:1.35;margin:10px 0 6px;letter-spacing:-.01em}
+.big{font-size:32px;font-weight:650;letter-spacing:-.02em;line-height:1.2;margin:8px 0}
+.def{color:var(--muted);font-size:17px}
+.sunk{background:var(--sunk);border-radius:16px;padding:14px 16px;margin-top:12px}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opts button{border-radius:18px;min-height:56px;text-align:left;font-size:18px;padding:12px 18px;line-height:1.3}
+.opts button.right{background:var(--ok-bg);color:var(--ok)}
+.opts button.wrong{background:var(--bad-bg);color:var(--bad)}
+input[type=text],textarea{font:inherit;font-size:19px;width:100%;padding:14px 16px;border:0;border-radius:16px;background:var(--sunk);color:var(--ink);outline:none;margin-top:14px}
+textarea{min-height:96px;resize:vertical;font-size:17px}
+.fb{margin-top:14px;border-radius:16px;padding:14px 16px}
+.fb.ok{background:var(--ok-bg);color:var(--ok)}
+.fb.bad{background:var(--bad-bg);color:var(--bad)}
+.fb b{font-weight:650}
+.fb .say{color:var(--ink);margin-top:6px;font-size:16px}
+.audio{width:56px;height:56px;min-height:56px;padding:0;font-size:22px;flex:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.grid2 button{border-radius:18px;min-height:64px;line-height:1.25;padding:10px 12px}
+.grid2 button small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+select{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 14px;border:0;border-radius:16px;background:var(--sunk);color:var(--ink);-webkit-appearance:none;appearance:none}
+label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.cols button{border-radius:14px;min-height:54px;font-size:15px;line-height:1.25;padding:8px 10px;font-weight:500}
+.cols button.sel{outline:2px solid var(--accent)}
+.cols button.right{background:var(--ok-bg);color:var(--ok)}
+.cols button.wrong{background:var(--bad-bg);color:var(--bad)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dots{letter-spacing:2px;font-size:11px;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--accent);color:var(--on-accent);padding:12px 20px;border-radius:99px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<main>
+  <section id="home"></section>
+  <section id="play"></section>
+  <section id="list"></section>
+</main>
+<div id="toast"></div>
+<script src="data.js"></script>
+<script>
+const D = window.DATA, KEY = "englishTrainer.v1", GOAL = 15;
+// days until the next meeting, by the box a phrase moves into
+const WAIT = [0, 0, 1, 3, 7, 16, 35], LEARNED = 4, MAXBOX = 6;
+let S = JSON.parse(localStorage.getItem(KEY) || "null") || {};
+S = Object.assign({ p: {}, days: {}, quiz: {}, own: {}, slow: false, voice: "auto", deck: "all", fresh: 5 }, S);
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const today = () => iso(new Date());
+const addDays = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const norm = s => s.toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z0-9' -]/g, " ").replace(/\s+/g, " ").trim();
+const bare = s => norm(s).replace(/^(to|a|an|the) /, "");
+function lev(a, b) { const m = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = m[0]; m[0] = i; for (let j = 1; j <= b.length; j++) { const t = m[j]; m[j] = Math.min(m[j] + 1, m[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return m[b.length]; }
+function toast(t, ms = 2000) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), ms); }
+
+// ---------- audio ----------
+const ACCENT = { "en-GB": "British", "en-US": "American", "en-AU": "Australian", "en-IE": "Irish", "en-ZA": "South African", "en-IN": "Indian", "en-NZ": "New Zealand", "en-CA": "Canadian" };
+const GOOD = /Daniel|Kate|Serena|Stephanie|Martha|Arthur|Oliver|Samantha|Ava|Allison|Susan|Tom|Alex|Evan|Nathan|Zoe|Karen|Lee|Matilda|Moira|Tessa|Rishi|Aman|Tara|Veena|Isha|Sangeeta|Siri|Google|Microsoft|Enhanced|Premium|Natural/;
+let voices = [];
+function loadVoices() {
+  const all = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang));
+  const good = all.filter(v => GOOD.test(v.name));
+  const seen = new Set();
+  voices = (good.length ? good : all).filter(v => !seen.has(v.name) && seen.add(v.name));
+}
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = () => { loadVoices(); if ($("voice")) fillVoices(); }; }
+const vlabel = v => v.name.replace(/\s*\(.*?\)/g, "") + " · " + (ACCENT[v.lang.replace("_", "-")] || v.lang);
+function currentVoice() {
+  if (!voices.length) return null;
+  if (S.voice === "mix") return voices[Math.floor(Math.random() * voices.length)];
+  const brit = ["Serena", "Kate", "Stephanie", "Google UK English Female", "Martha", "Daniel"].map(n => voices.find(v => v.name.includes(n))).find(Boolean);
+  return voices.find(v => v.name === S.voice) || brit || voices.find(v => /GB/.test(v.lang)) || voices[0];
+}
+function utter(text, slow) {
+  const u = new SpeechSynthesisUtterance(text.replace(/—/g, ", ")), v = currentVoice();
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
+  u.rate = (slow || S.slow) ? 0.7 : 0.92;
+  return u;
+}
+function speak(text, slow) { try { speechSynthesis.cancel(); speechSynthesis.speak(utter(text, slow)); } catch (e) {} }
+function fillVoices() {
+  $("voice").innerHTML = `<option value="auto">British (automatic)</option><option value="mix">Mix accents — a new voice every time</option>` + voices.map(v => `<option value="${esc(v.name)}">${esc(vlabel(v))}</option>`).join("");
+  $("voice").value = S.voice; if ($("voice").value !== S.voice) $("voice").value = "auto";
+}
+
+// ---------- progress ----------
+const st = p => S.p[p.en] || { box: 0, due: "", miss: 0 };
+const day = () => S.days[today()] || (S.days[today()] = { n: 0, ok: 0 });
+function streak() { let n = 0, d = today(); if (!(S.days[d]?.n >= GOAL)) d = addDays(d, -1); while (S.days[d]?.n >= GOAL) { n++; d = addDays(d, -1); } return n; }
+function record(ok) { const d = day(); d.n++; if (ok) d.ok++; save(); if (d.n === GOAL) setTimeout(() => toast("Goal for today is done. Well done!", 3000), 600); }
+function move(p, ok) {
+  const s = S.p[p.en] || (S.p[p.en] = { box: 1, due: today(), miss: 0 });
+  if (ok) { s.box = Math.min(MAXBOX, s.box + 1); s.due = addDays(today(), WAIT[s.box]); }
+  else { s.box = Math.max(1, s.box - 1); s.due = today(); s.miss++; }
+  save();
+}
+const kindFor = box => box <= 1 ? "choose" : box === 2 ? "type" : "recall";
+const dueNow = () => D.phrases.filter(p => st(p).box > 0 && st(p).due <= today());
+const fresh = () => D.phrases.filter(p => st(p).box === 0).sort((a, b) => b.date.localeCompare(a.date));
+const openQuiz = () => D.quiz.map((q, i) => ({ ...q, id: q.q })).filter(q => (S.quiz[q.id]?.row || 0) < 2);
+
+function pool(n) {
+  const all = S.deck === "all" ? D.phrases : D.phrases.filter(p => p.src === S.deck), t = today();
+  const due = all.filter(p => st(p).box > 0 && st(p).due <= t), fr = all.filter(p => st(p).box === 0).sort((a, b) => b.date.localeCompare(a.date));
+  const rest = all.filter(p => st(p).box > 0 && st(p).due > t);
+  return [...shuffle(due), ...fr, ...shuffle(rest)].slice(0, n);
+}
+const MODES = {
+  flash: () => pool(12).map(p => ({ k: "flash", p })),
+  hear: () => pool(10).map(p => ({ k: "hear", p })),
+  match: () => { const ps = pool(15), q = []; for (let i = 0; i + 5 <= ps.length; i += 5) q.push({ k: "match", ps: ps.slice(i, i + 5) }); return q; },
+  say: () => pool(6).map(p => ({ k: "say", p, free: true })),
+};
+
+// ---------- home ----------
+function show(id) { for (const s of ["home", "play", "list"]) $(s).style.display = s === id ? "block" : "none"; window.scrollTo(0, 0); }
+function home() {
+  speechSynthesis.cancel?.();
+  const d = day(), learned = D.phrases.filter(p => st(p).box >= LEARNED).length;
+  const due = dueNow().length, fr = fresh().length, str = streak();
+  const pct = Math.min(100, Math.round(d.n / GOAL * 100));
+  const lessons = [...new Set(D.phrases.map(p => p.src))];
+  const days = [...Array(14).keys()].map(i => addDays(today(), i - 13));
+  const max = Math.max(GOAL, ...days.map(x => S.days[x]?.n || 0));
+  const pat = {}; for (const q of openQuiz()) pat[q.pattern] = (pat[q.pattern] || 0) + 1;
+  const mark = { open: "☐", check: "❓", sent: "⏳", done: "✅" };
+  const ownNew = Object.values(S.own).filter(o => !o.sent).length;
+  $("home").innerHTML = `
+    <div class="top"><div><h1>English</h1><div class="sub">${d.n >= GOAL ? "Done for today. See you tomorrow!" : due + fr ? "About 10 minutes. No rush." : "Nothing is due. Rest or repeat a lesson."}</div></div>
+      <button class="small" id="slow">${S.slow ? "🐢 Slow audio" : "🔊 Normal audio"}</button></div>
+    <div class="tiles">
+      <div class="tile"><b>${str}</b><span>day streak</span></div>
+      <div class="tile"><b>${learned}</b><span>of ${D.phrases.length} learned</span></div>
+      <div class="tile"><b>${due}</b><span>to repeat today</span></div>
+    </div>
+    <div class="card">
+      <div class="row between"><b>Today: ${d.n} of ${GOAL} answers</b><span class="sub">${fr} new waiting</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="stack" style="margin-top:16px">
+        <button class="primary" id="go">${d.n ? "Continue practice" : "Start practice"}</button>
+        <button id="quiz">My mistakes quiz · ${openQuiz().length} open</button>
+      </div>
+    </div>
+    <div class="card"><h2>More ways to practise</h2>
+      <select id="deck"><option value="all">All topics · what is due first</option>${lessons.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join("")}</select>
+      <div class="grid2">
+        <button data-mode="flash">Flashcards<small>fast, tap only</small></button>
+        <button data-mode="hear">Listening<small>hear it, choose it</small></button>
+        <button data-mode="match">Match pairs<small>phrase and meaning</small></button>
+        <button data-mode="say">Say it aloud<small>calm, no timer</small></button>
+      </div></div>
+    <div class="card"><h2>Topics</h2>${lessons.map((l, i) => { const ps = D.phrases.filter(p => p.src === l), k = ps.filter(p => st(p).box >= LEARNED).length;
+      return `<div class="item"><div style="flex:1"><div>${esc(l)}</div><div class="sub">${k} of ${ps.length} learned</div></div>
+        <button class="small" data-list="${i}">Listen</button><button class="small" data-les="${i}">Practise</button></div>`; }).join("")}</div>
+    <div class="card"><h2>Homework · updated ${esc(D.tasks.updated)}</h2>${D.tasks.tasks.map(t => `<div class="item"><span>${mark[t.status] || "☐"}</span><div style="flex:1">${esc(t.text)}</div><span class="tag">${esc(t.who)}</span></div>`).join("")}
+      <div class="sub" style="margin-top:8px">☐ open · ❓ done? tell Stefania · ⏳ sent · ✅ done</div></div>
+    <div class="card"><h2>Mistake patterns still open</h2>${Object.entries(pat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="item"><div style="flex:1">${esc(k)}</div><b>${v}</b></div>`).join("") || `<div class="sub">All closed. Great work!</div>`}</div>
+    <div class="card"><h2>Last 14 days</h2><div class="days">${days.map(x => { const n = S.days[x]?.n || 0; return `<i class="${n >= GOAL ? "hit" : ""}" style="height:${Math.max(8, n / max * 100)}%" title="${x}: ${n}"></i>`; }).join("")}</div></div>
+    <div class="card"><h2>Settings</h2>
+      <label class="f">Voice</label><select id="voice"></select>
+      <button class="small" id="tryv" style="margin-top:10px">▶ Try this voice</button>
+      <label class="f">New phrases per practice</label><select id="fresh">${[3, 5, 8, 12].map(n => `<option value="${n}">${n}</option>`).join("")}</select></div>
+    <div class="card"><h2>For Stefania</h2><div class="sub">Copy your results and paste them into the chat. She checks your own sentences${ownNew ? ` (${ownNew} new)` : ""} and plans the next words.</div>
+      <button style="margin-top:12px;width:100%" id="sum">Copy summary</button></div>`;
+  $("slow").onclick = () => { S.slow = !S.slow; save(); home(); speak("This is how I sound now."); };
+  $("go").onclick = () => start("Practice", session());
+  $("quiz").onclick = () => { const q = shuffle(openQuiz()).slice(0, 8).map(q => ({ k: "quiz", q })); q.length ? start("My mistakes", q) : toast("No open mistakes. Great!"); };
+  $("sum").onclick = summary;
+  fillVoices(); $("voice").onchange = () => { S.voice = $("voice").value; save(); speak("My tasks piled up while I was helping with production issues."); };
+  $("tryv").onclick = () => speak("I have a packed schedule today, three meetings and two code reviews.");
+  $("fresh").value = S.fresh; $("fresh").onchange = () => { S.fresh = +$("fresh").value; save(); home(); };
+  $("deck").value = S.deck; if ($("deck").value !== S.deck) { S.deck = "all"; $("deck").value = "all"; }
+  $("deck").onchange = () => { S.deck = $("deck").value; save(); };
+  document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const q = MODES[b.dataset.mode](); q.length ? start(b.textContent, q) : toast("Not enough phrases here yet."); });
+  document.querySelectorAll("[data-les]").forEach(b => b.onclick = () => { const ps = D.phrases.filter(p => p.src === lessons[b.dataset.les]); start(lessons[b.dataset.les], shuffle(ps).slice(0, 12).flatMap(p => st(p).box === 0 ? [{ k: "meet", p }, { k: "choose", p }] : [{ k: kindFor(st(p).box), p }])); });
+  document.querySelectorAll("[data-list]").forEach(b => b.onclick = () => list(lessons[b.dataset.list]));
+  show("home");
+}
+function session() {
+  const due = dueNow().sort((a, b) => st(a).due.localeCompare(st(b).due)).slice(0, 12);
+  const fr = fresh().slice(0, Math.max(0, Math.min(S.fresh, 14 - due.length)));
+  let q = [...fr.map(p => ({ k: "meet", p })), ...shuffle(due).map(p => ({ k: kindFor(st(p).box), p })), ...shuffle(fr).map(p => ({ k: "choose", p }))];
+  shuffle(openQuiz()).slice(0, 3).forEach((x, i) => q.splice(Math.min(q.length, fr.length + 2 + i * 3), 0, { k: "quiz", q: x }));
+  if (!q.length) q = shuffle(D.phrases).slice(0, 8).map(p => ({ k: kindFor(Math.max(2, st(p).box)), p, free: true }));
+  return q;
+}
+function summary() {
+  const d = day(), lines = [`English trainer, ${today()}: ${d.n} answers, ${d.ok} right, streak ${streak()}.`];
+  const hard = D.phrases.filter(p => st(p).miss > 0).sort((a, b) => st(b).miss - st(a).miss).slice(0, 10);
+  if (hard.length) lines.push("Hard for me: " + hard.map(p => `${p.en} (${st(p).miss})`).join(", "));
+  const own = Object.entries(S.own).filter(([, o]) => !o.sent);
+  if (own.length) { lines.push("My own sentences, please check:"); own.forEach(([k, o]) => lines.push(`- ${k}: ${o.text}`)); }
+  const wrongQ = Object.entries(S.quiz).filter(([, v]) => v.miss).map(([k, v]) => `${k} (${v.miss})`);
+  if (wrongQ.length) lines.push("Mistake quiz misses: " + wrongQ.join("; "));
+  const text = lines.join("\n");
+  const done = () => { own.forEach(([, o]) => o.sent = true); save(); toast("Copied. Paste it into the chat."); };
+  (navigator.clipboard?.writeText(text) || Promise.reject()).then(done, () => { prompt("Copy this text:", text); done(); });
+}
+
+// ---------- phrase list ----------
+function list(lesson) {
+  const ps = D.phrases.filter(p => p.src === lesson);
+  $("list").innerHTML = `<div class="top"><button class="ghost" id="back">← Back</button><button class="small" id="all">▶ Play all</button></div>
+    <h1 style="font-size:22px;margin-top:6px">${esc(lesson)}</h1>
+    ${ps.map((p, i) => `<div class="card"><div class="row between" style="flex-wrap:nowrap"><div><div style="font-size:21px;font-weight:650">${esc(p.en)}</div><div class="def">${esc(p.def)}</div></div><button class="audio" data-i="${i}">🔊</button></div>
+      <div class="sunk">${esc(p.ex)}</div><button class="ghost" data-ru="${i}" style="padding:0;margin-top:6px">Show Russian</button></div>`).join("")}`;
+  $("back").onclick = home;
+  const say = p => speak(p.en + ". " + p.ex);
+  document.querySelectorAll("[data-i]").forEach(b => b.onclick = () => say(ps[b.dataset.i]));
+  document.querySelectorAll("[data-ru]").forEach(b => b.onclick = () => { b.textContent = ps[b.dataset.ru].ru; b.style.color = "var(--ink)"; });
+  $("all").onclick = () => { speechSynthesis.cancel(); ps.forEach(p => speechSynthesis.speak(utter(p.en + ". " + p.ex))); };
+  show("list");
+}
+
+// ---------- practice ----------
+let Q = [], qi = 0, title = "", right = 0, total = 0;
+function start(t, items) { title = t; Q = items; qi = 0; right = 0; total = 0; show("play"); render(); }
+function frame(kind, body) {
+  $("play").innerHTML = `<div class="top"><button class="ghost" id="quit">✕ Stop</button><span class="sub">${qi + 1} / ${Q.length}</span></div>
+    <div class="bar" style="margin-top:4px"><i style="width:${qi / Q.length * 100}%"></i></div>
+    <div class="card"><div class="kind">${kind}</div>${body}<div id="fb"></div></div>`;
+  $("quit").onclick = home;
+}
+const audioRow = (label = "") => `<div class="row" style="margin-top:14px"><button class="audio" id="au">🔊</button><button class="small" id="sl">🐢 slower</button><span class="sub">${label}</span></div>`;
+function bindAudio(text) { $("au").onclick = () => speak(text); $("sl").onclick = () => speak(text, true); }
+function nextBtn(label = "Next →") { return `<button class="primary" id="nx" style="margin-top:14px">${label}</button>`; }
+function bindNext() { $("nx").onclick = next; }
+function next() { if (qi < Q.length - 1) { qi++; render(); } else finish(); }
+function answered(it, ok, html) {
+  total++; if (ok) right++;
+  record(ok);
+  if (it.p && !it.free) move(it.p, ok);
+  if (it.p && !ok && !it.again) Q.push({ ...it, k: "choose", again: true });
+  $("fb").innerHTML = html + nextBtn();
+  bindNext();
+}
+const good = ["Right!", "Exactly.", "Well done!", "Yes!", "Correct."];
+function phraseFb(it, ok, note = "") {
+  const p = it.p;
+  speak(p.ex);
+  return `<div class="fb ${ok ? "ok" : "bad"}"><b>${ok ? good[Math.floor(Math.random() * good.length)] : "Not yet — it comes back later."}</b>${note ? " " + note : ""}
+    <div class="say"><b>${esc(p.en)}</b> — ${esc(p.def)}<br>${esc(p.ex)}<br><span class="sub">${esc(p.ru)}</span></div></div>`;
+}
+function render() {
+  const it = Q[qi], p = it.p;
+  if (it.k === "meet") {
+    frame("New phrase", `<div class="big">${esc(p.en)}</div><div class="def">${esc(p.def)}</div>
+      <div class="sunk">${esc(p.ex)}</div>${audioRow("listen twice")}
+      <button class="ghost" id="ru" style="padding:0;margin-top:8px">Show Russian</button>${nextBtn("Got it →")}`);
+    bindAudio(p.en + ". " + p.ex); speak(p.en + ". " + p.ex);
+    $("ru").onclick = () => { $("ru").textContent = p.ru; $("ru").style.color = "var(--ink)"; };
+    S.p[p.en] = S.p[p.en] || { box: 1, due: today(), miss: 0 }; save();
+    bindNext();
+  } else if (it.k === "choose") {
+    const others = shuffle(D.phrases.filter(x => x.en !== p.en)).slice(0, 3).map(x => x.ans);
+    const opts = shuffle([p.ans, ...others]);
+    frame("Choose the phrase", `<div class="def" style="margin-top:8px">${esc(p.def)}</div><div class="prompt">${esc(p.gap)}</div>
+      <div class="opts">${opts.map(o => `<button data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`);
+    document.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
+      const ok = b.dataset.o === p.ans;
+      document.querySelectorAll("[data-o]").forEach(x => { x.disabled = true; if (x.dataset.o === p.ans) x.classList.add("right"); });
+      if (!ok) b.classList.add("wrong");
+      answered(it, ok, phraseFb(it, ok));
+    });
+  } else if (it.k === "type") {
+    frame("Listen and type the missing words", `${audioRow("play it as many times as you need")}
+      <div class="prompt">${esc(p.gap)}</div>
+      <input type="text" id="in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="missing words" enterkeyhint="done">
+      <div class="row" style="margin-top:12px"><button class="primary" id="ck" style="flex:1">Check</button></div>
+      <button class="ghost" id="skip" style="width:100%">I don't know</button>`);
+    bindAudio(p.ex); speak(p.ex);
+    const check = skip => { const v = norm($("in").value), a = norm(p.ans); if (!v && !skip) return; const dist = lev(v, a);
+      const ok = !skip && (dist === 0 || (a.length > 4 && dist === 1));
+      $("in").disabled = true; $("ck").disabled = true; $("skip").style.display = "none";
+      answered(it, ok, phraseFb(it, ok, ok && dist ? `Small typo: “${esc(p.ans)}”.` : "")); };
+    $("ck").onclick = () => check(false); $("skip").onclick = () => check(true);
+    $("in").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("in").disabled ? next() : check(false); } };
+  } else if (it.k === "recall") {
+    frame("Say it in English", `<div class="prompt">${esc(p.def)}</div><div class="sub">${esc(p.ru)}</div>
+      <input type="text" id="in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="the phrase" enterkeyhint="done">
+      <div class="row" style="margin-top:12px"><button class="primary" id="ck" style="flex:1">Check</button></div>
+      <button class="ghost" id="skip" style="width:100%">I don't know</button>`);
+    const check = skip => { const v = bare($("in").value); if (!v && !skip) return;
+      const targets = [bare(p.en), bare(p.ans)], dist = Math.min(...targets.map(t => lev(v, t)));
+      const ok = !skip && (dist === 0 || (targets[0].length > 4 && dist === 1));
+      $("in").disabled = true; $("ck").disabled = true; $("skip").style.display = "none";
+      answered(it, ok, phraseFb(it, ok, ok && dist ? `Small typo: “${esc(p.en)}”.` : ""));
+      if (ok && !S.own[p.en] && !it.free) Q.splice(qi + 1, 0, { k: "own", p }); };
+    $("ck").onclick = () => check(false); $("skip").onclick = () => check(true);
+    $("in").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("in").disabled ? next() : check(false); } };
+  } else if (it.k === "own") {
+    frame("Your own sentence", `<div class="big">${esc(p.en)}</div><div class="def">Write one true sentence about your work or life. Stefania checks it later.</div>
+      <textarea id="tx" placeholder="For example: ${esc(p.ex)}"></textarea>
+      <button class="primary" id="sv" style="margin-top:12px">Save</button><button class="ghost" id="skip" style="width:100%">Not now</button>`);
+    $("sv").onclick = () => { const t = $("tx").value.trim(); if (!t) return; S.own[p.en] = { text: t, date: today(), sent: false }; save(); toast("Saved for Stefania."); next(); };
+    $("skip").onclick = next;
+  } else if (it.k === "flash") {
+    frame("Flashcard", `<div class="big">${esc(p.en)}</div>${audioRow()}<div id="bk"></div>
+      <button class="primary" id="shw" style="margin-top:14px">Show meaning</button>`);
+    bindAudio(p.en); speak(p.en);
+    $("shw").onclick = () => {
+      $("shw").remove(); speak(p.ex); bindAudio(p.ex);
+      $("bk").innerHTML = `<div class="def" style="margin-top:12px">${esc(p.def)}</div><div class="sunk">${esc(p.ex)}</div><div class="sub" style="margin-top:8px">${esc(p.ru)}</div>
+        <div class="row" style="margin-top:14px;flex-wrap:nowrap"><button id="no" style="flex:1;min-height:56px">Not yet</button><button id="yes" class="primary" style="flex:1">I knew it</button></div>`;
+      const done = ok => { total++; if (ok) right++; record(ok); move(p, ok); next(); };
+      $("yes").onclick = () => done(true); $("no").onclick = () => done(false);
+    };
+  } else if (it.k === "hear") {
+    const opts = shuffle([p, ...shuffle(D.phrases.filter(x => x.en !== p.en)).slice(0, 3)]);
+    frame("Listen: which phrase do you hear?", `${audioRow("no text — only your ears")}
+      <div class="opts">${opts.map(o => `<button data-o="${esc(o.en)}">${esc(o.en)}</button>`).join("")}</div>`);
+    bindAudio(p.ex); speak(p.ex);
+    document.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
+      const ok = b.dataset.o === p.en;
+      document.querySelectorAll("[data-o]").forEach(x => { x.disabled = true; if (x.dataset.o === p.en) x.classList.add("right"); });
+      if (!ok) b.classList.add("wrong");
+      answered(it, ok, phraseFb(it, ok));
+    });
+  } else if (it.k === "match") {
+    const L = shuffle(it.ps), R = shuffle(it.ps), missed = new Set(); let sel = null, left = L.length;
+    frame("Match the phrase and its meaning", `<div class="cols">${L.map((x, i) => `<button data-l="${esc(x.en)}" style="grid-row:${i + 1};grid-column:1">${esc(x.en)}</button>`).join("")}${R.map((x, i) => `<button data-r="${esc(x.en)}" style="grid-row:${i + 1};grid-column:2">${esc(x.ru)}</button>`).join("")}</div>`);
+    document.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { document.querySelectorAll("[data-l]").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); sel = b; speak(b.dataset.l); });
+    document.querySelectorAll("[data-r]").forEach(b => b.onclick = () => {
+      if (!sel) return toast("Tap a phrase on the left first.");
+      const ph = it.ps.find(x => x.en === sel.dataset.l);
+      if (b.dataset.r === sel.dataset.l) {
+        [b, sel].forEach(x => { x.classList.remove("sel"); x.classList.add("right"); x.disabled = true; });
+        const ok = !missed.has(ph.en); total++; if (ok) right++; record(ok); move(ph, ok); sel = null;
+        if (--left === 0) { $("fb").innerHTML = nextBtn(); bindNext(); }
+      } else { missed.add(ph.en); b.classList.add("wrong"); setTimeout(() => b.classList.remove("wrong"), 500); }
+    });
+  } else if (it.k === "say") {
+    frame("Say it aloud", `<div class="prompt">${esc(p.def)}</div><div class="sub">${esc(p.ru)}</div>
+      <div class="sunk">Say one sentence with this phrase. Take your time. Then compare with the model.</div>
+      <button class="primary" id="shw" style="margin-top:14px">Show the model</button><div id="bk"></div>`);
+    $("shw").onclick = () => {
+      $("shw").remove(); speak(p.ex);
+      $("bk").innerHTML = `<div class="big" style="font-size:26px;margin-top:14px">${esc(p.en)}</div><div class="sunk">${esc(p.ex)}</div>${audioRow("listen, then say the model once")}`;
+      bindAudio(p.ex); total++; right++; record(true);
+      $("fb").innerHTML = nextBtn(); bindNext();
+    };
+  } else if (it.k === "quiz") {
+    const q = it.q, opts = shuffle([q.right, q.wrong]);
+    frame("My mistakes · " + esc(q.pattern), `<div class="prompt">${esc(q.q)}</div>
+      <div class="opts">${opts.map(o => `<button data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`);
+    document.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
+      const ok = b.dataset.o === q.right, s = S.quiz[q.id] || (S.quiz[q.id] = { row: 0, miss: 0 });
+      if (ok) s.row++; else { s.row = 0; s.miss++; }
+      document.querySelectorAll("[data-o]").forEach(x => { x.disabled = true; if (x.dataset.o === q.right) x.classList.add("right"); });
+      if (!ok) b.classList.add("wrong");
+      const full = q.q.replace(/_+/, q.right); speak(full);
+      answered(it, ok, `<div class="fb ${ok ? "ok" : "bad"}"><b>${ok ? good[Math.floor(Math.random() * good.length)] : "Look again:"}</b>
+        <div class="say">${esc(full)}<br><span class="sub">${esc(q.why)}</span>${ok && s.row >= 2 ? "<br><b>This mistake is closed ✓</b>" : ""}</div></div>`);
+    });
+  }
+}
+function finish() {
+  const d = day(), left = Math.max(0, GOAL - d.n);
+  $("play").innerHTML = `<div class="card" style="text-align:center;padding:32px 20px">
+    <div class="big">${total ? right + " of " + total : "Done"}</div>
+    <div class="def">${left ? `${left} more answers to reach today's goal.` : "Today's goal is done. Streak: " + streak() + (streak() === 1 ? " day." : " days.")}</div>
+    <div class="stack" style="margin-top:20px">${left ? `<button class="primary" id="more">One more round</button>` : ""}<button id="hm" ${left ? "" : 'class="primary"'}>Home</button></div></div>`;
+  if (left) $("more").onclick = () => start("Practice", session());
+  $("hm").onclick = home;
+}
+home();
+</script>
+</body>
+</html>

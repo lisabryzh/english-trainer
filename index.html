@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="English">
-<meta name="theme-color" content="#f1f0ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#161514" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
 <title>English trainer</title>
 <style>
-:root{--bg:#f1f0ee;--card:#fff;--sunk:#e9e7e3;--ink:#1b1a18;--muted:#77736c;--line:#e2dfda;--accent:#1b1a18;--on-accent:#fff;--ok:#3d7a4e;--ok-bg:#e4efe6;--bad:#a4453c;--bad-bg:#f6e4e1}
-@media (prefers-color-scheme:dark){:root{--bg:#161514;--card:#22211f;--sunk:#2b2a27;--ink:#efede9;--muted:#9d988f;--line:#34322e;--accent:#efede9;--on-accent:#161514;--ok:#8fc79d;--ok-bg:#1f3325;--bad:#e79a91;--bad-bg:#3b211e}}
+:root{--bg:#f2f2f2;--card:#fff;--sunk:#e8e8e8;--ink:#1a1a1a;--muted:#737373;--line:#e0e0e0;--accent:#1a1a1a;--on-accent:#fff;--ok:#2f7d4a;--ok-bg:#e3efe7;--bad:#b23b3b;--bad-bg:#f5e3e3}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--card:#202020;--sunk:#2a2a2a;--ink:#ededed;--muted:#999;--line:#333;--accent:#ededed;--on-accent:#141414;--ok:#8fc9a0;--ok-bg:#1d3324;--bad:#e89a9a;--bad-bg:#3a2020}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -87,7 +87,7 @@ const D = window.DATA, KEY = "englishTrainer.v1", GOAL = 15;
 // days until the next meeting, by the box a phrase moves into
 const WAIT = [0, 0, 1, 3, 7, 16, 35], LEARNED = 4, MAXBOX = 6;
 let S = JSON.parse(localStorage.getItem(KEY) || "null") || {};
-S = Object.assign({ p: {}, days: {}, quiz: {}, own: {}, slow: false, voice: "auto", deck: "all", fresh: 5 }, S);
+S = Object.assign({ p: {}, days: {}, quiz: {}, own: {}, slow: false, mute: false, voice: "auto", deck: "all", fresh: 5 }, S);
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -124,7 +124,7 @@ function utter(text, slow) {
   u.rate = (slow || S.slow) ? 0.7 : 0.92;
   return u;
 }
-function speak(text, slow) { try { speechSynthesis.cancel(); speechSynthesis.speak(utter(text, slow)); } catch (e) {} }
+function speak(text, slow, tap) { if (S.mute && !tap) return; try { speechSynthesis.cancel(); speechSynthesis.speak(utter(text, slow)); } catch (e) {} }
 function fillVoices() {
   $("voice").innerHTML = `<option value="auto">British (automatic)</option><option value="mix">Mix accents — a new voice every time</option>` + voices.map(v => `<option value="${esc(v.name)}">${esc(vlabel(v))}</option>`).join("");
   $("voice").value = S.voice; if ($("voice").value !== S.voice) $("voice").value = "auto";
@@ -141,7 +141,7 @@ function move(p, ok) {
   else { s.box = Math.max(1, s.box - 1); s.due = today(); s.miss++; }
   save();
 }
-const kindFor = box => box <= 1 ? "choose" : box === 2 ? "type" : "recall";
+const kindFor = box => box <= 1 ? "choose" : box === 2 ? (S.mute ? "recall" : "type") : "recall";
 const dueNow = () => D.phrases.filter(p => st(p).box > 0 && st(p).due <= today());
 const fresh = () => D.phrases.filter(p => st(p).box === 0).sort((a, b) => b.date.localeCompare(a.date));
 const openQuiz = () => D.quiz.map((q, i) => ({ ...q, id: q.q })).filter(q => (S.quiz[q.id]?.row || 0) < 2);
@@ -154,7 +154,7 @@ function pool(n) {
 }
 const MODES = {
   flash: () => pool(12).map(p => ({ k: "flash", p })),
-  hear: () => pool(10).map(p => ({ k: "hear", p })),
+  hear: () => S.mute ? [] : pool(10).map(p => ({ k: "hear", p })),
   match: () => { const ps = pool(15), q = []; for (let i = 0; i + 5 <= ps.length; i += 5) q.push({ k: "match", ps: ps.slice(i, i + 5) }); return q; },
   say: () => pool(6).map(p => ({ k: "say", p, free: true })),
 };
@@ -174,7 +174,7 @@ function home() {
   const ownNew = Object.values(S.own).filter(o => !o.sent).length;
   $("home").innerHTML = `
     <div class="top"><div><h1>English</h1><div class="sub">${d.n >= GOAL ? "Done for today. See you tomorrow!" : due + fr ? "About 10 minutes. No rush." : "Nothing is due. Rest or repeat a lesson."}</div></div>
-      <button class="small" id="slow">${S.slow ? "🐢 Slow audio" : "🔊 Normal audio"}</button></div>
+      <button class="small" id="slow">${S.mute ? "🔇 Sound off" : S.slow ? "🐢 Slow sound" : "🔊 Sound on"}</button></div>
     <div class="tiles">
       <div class="tile"><b>${str}</b><span>day streak</span></div>
       <div class="tile"><b>${learned}</b><span>of ${D.phrases.length} learned</span></div>
@@ -209,16 +209,16 @@ function home() {
       <label class="f">New phrases per practice</label><select id="fresh">${[3, 5, 8, 12].map(n => `<option value="${n}">${n}</option>`).join("")}</select></div>
     <div class="card"><h2>For Stefania</h2><div class="sub">Copy your results and paste them into the chat. She checks your own sentences${ownNew ? ` (${ownNew} new)` : ""} and plans the next words.</div>
       <button style="margin-top:12px;width:100%" id="sum">Copy summary</button></div>`;
-  $("slow").onclick = () => { S.slow = !S.slow; save(); home(); speak("This is how I sound now."); };
+  $("slow").onclick = () => { if (S.mute) { S.mute = false; S.slow = false; } else if (!S.slow) S.slow = true; else { S.slow = false; S.mute = true; speechSynthesis.cancel?.(); } save(); home(); S.mute ? toast("Sound is off. Tap 🔊 on a card to hear it once.", 2600) : speak("This is how I sound now."); };
   $("go").onclick = () => start("Practice", session());
   $("quiz").onclick = () => { const q = shuffle(openQuiz()).slice(0, 8).map(q => ({ k: "quiz", q })); q.length ? start("My mistakes", q) : toast("No open mistakes. Great!"); };
   $("sum").onclick = summary;
-  fillVoices(); $("voice").onchange = () => { S.voice = $("voice").value; save(); speak("My tasks piled up while I was helping with production issues."); };
-  $("tryv").onclick = () => speak("I have a packed schedule today, three meetings and two code reviews.");
+  fillVoices(); $("voice").onchange = () => { S.voice = $("voice").value; save(); speak("My tasks piled up while I was helping with production issues.", false, true); };
+  $("tryv").onclick = () => speak("I have a packed schedule today, three meetings and two code reviews.", false, true);
   $("fresh").value = S.fresh; $("fresh").onchange = () => { S.fresh = +$("fresh").value; save(); home(); };
   $("deck").value = S.deck; if ($("deck").value !== S.deck) { S.deck = "all"; $("deck").value = "all"; }
   $("deck").onchange = () => { S.deck = $("deck").value; save(); };
-  document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const q = MODES[b.dataset.mode](); q.length ? start(b.textContent, q) : toast("Not enough phrases here yet."); });
+  document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const q = MODES[b.dataset.mode](); q.length ? start(b.textContent, q) : toast(S.mute && b.dataset.mode === "hear" ? "Listening needs sound. Turn it on at the top." : "Not enough phrases here yet.", 2600); });
   document.querySelectorAll("[data-les]").forEach(b => b.onclick = () => { const ps = D.phrases.filter(p => p.src === lessons[b.dataset.les]); start(lessons[b.dataset.les], shuffle(ps).slice(0, 12).flatMap(p => st(p).box === 0 ? [{ k: "meet", p }, { k: "choose", p }] : [{ k: kindFor(st(p).box), p }])); });
   document.querySelectorAll("[data-list]").forEach(b => b.onclick = () => list(lessons[b.dataset.list]));
   show("home");
@@ -252,7 +252,7 @@ function list(lesson) {
     ${ps.map((p, i) => `<div class="card"><div class="row between" style="flex-wrap:nowrap"><div><div style="font-size:21px;font-weight:650">${esc(p.en)}</div><div class="def">${esc(p.def)}</div></div><button class="audio" data-i="${i}">🔊</button></div>
       <div class="sunk">${esc(p.ex)}</div><button class="ghost" data-ru="${i}" style="padding:0;margin-top:6px">Show Russian</button></div>`).join("")}`;
   $("back").onclick = home;
-  const say = p => speak(p.en + ". " + p.ex);
+  const say = p => speak(p.en + ". " + p.ex, false, true);
   document.querySelectorAll("[data-i]").forEach(b => b.onclick = () => say(ps[b.dataset.i]));
   document.querySelectorAll("[data-ru]").forEach(b => b.onclick = () => { b.textContent = ps[b.dataset.ru].ru; b.style.color = "var(--ink)"; });
   $("all").onclick = () => { speechSynthesis.cancel(); ps.forEach(p => speechSynthesis.speak(utter(p.en + ". " + p.ex))); };
@@ -269,7 +269,7 @@ function frame(kind, body) {
   $("quit").onclick = home;
 }
 const audioRow = (label = "") => `<div class="row" style="margin-top:14px"><button class="audio" id="au">🔊</button><button class="small" id="sl">🐢 slower</button><span class="sub">${label}</span></div>`;
-function bindAudio(text) { $("au").onclick = () => speak(text); $("sl").onclick = () => speak(text, true); }
+function bindAudio(text) { $("au").onclick = () => speak(text, false, true); $("sl").onclick = () => speak(text, true, true); }
 function nextBtn(label = "Next →") { return `<button class="primary" id="nx" style="margin-top:14px">${label}</button>`; }
 function bindNext() { $("nx").onclick = next; }
 function next() { if (qi < Q.length - 1) { qi++; render(); } else finish(); }

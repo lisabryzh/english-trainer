@@ -82,12 +82,14 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
 </main>
 <div id="toast"></div>
 <script src="data.js"></script>
+<script src="audio.js" onerror="window.AUDIO=null"></script>
 <script>
 const D = window.DATA, KEY = "englishTrainer.v1", GOAL = 15;
 // days until the next meeting, by the box a phrase moves into
 const WAIT = [0, 0, 1, 3, 7, 16, 35], LEARNED = 4, MAXBOX = 6;
 let S = JSON.parse(localStorage.getItem(KEY) || "null") || {};
 S = Object.assign({ p: {}, days: {}, quiz: {}, own: {}, slow: false, mute: false, voice: "auto", deck: "all", fresh: 5 }, S);
+if (window.AUDIO && AUDIO.ids && AUDIO.ids.length && !S.nat) { S.nat = 1; S.voice = "k:" + AUDIO.voices[0]; }
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -124,10 +126,40 @@ function utter(text, slow) {
   u.rate = (slow || S.slow) ? 0.7 : 0.92;
   return u;
 }
-function speak(text, slow, tap) { if (S.mute && !tap) return; try { speechSynthesis.cancel(); speechSynthesis.speak(utter(text, slow)); } catch (e) {} }
+// Natural voice: recorded clips (audio/<voice>/<id>.mp3). Falls back to the device voice when a clip is missing.
+const A = window.AUDIO && AUDIO.ids && AUDIO.ids.length ? { voices: AUDIO.voices, ids: new Set(AUDIO.ids) } : null;
+const KNAME = { bf_emma: "Natural · British (Emma)", af_heart: "Natural · American (Heart)" };
+function fnv(s) { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(s)) h = Math.imul(h ^ b, 0x01000193) >>> 0; return h.toString(16).padStart(8, "0"); }
+let pairMap = null;
+function clips(text) {
+  if (!A) return null;
+  if (A.ids.has(fnv(text))) return [text];
+  if (!pairMap) { pairMap = new Map(); for (const p of D.phrases) pairMap.set(p.en + ". " + p.ex, [p.en, p.ex]); }
+  const pr = pairMap.get(text);
+  return pr && pr.every(x => A.ids.has(fnv(x))) ? pr : null;
+}
+const player = new Audio(); let playQ = [];
+function stopSound() { playQ = []; try { player.pause(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} }
+function kvoice() { if (!A || !/^k:/.test(S.voice)) return null; const v = S.voice.slice(2); return v === "mix" ? A.voices[Math.floor(Math.random() * A.voices.length)] : A.voices.includes(v) ? v : A.voices[0]; }
+function playClips(list, voice, slow) {
+  playQ = list.slice();
+  const step = () => { const x = playQ.shift(); if (!x) return;
+    player.src = "audio/" + voice + "/" + fnv(x) + ".mp3"; player.playbackRate = slow ? 0.75 : 1;
+    player.onended = () => setTimeout(step, 250);
+    player.onerror = () => { playQ = []; tts(x, slow); };
+    const pr = player.play(); if (pr && pr.catch) pr.catch(() => {}); };
+  step();
+}
+function tts(text, slow) { try { speechSynthesis.speak(utter(text, slow)); } catch (e) {} }
+function speak(text, slow, tap) {
+  if (S.mute && !tap) return;
+  stopSound(); slow = slow || S.slow;
+  const v = kvoice(), c = v && clips(text);
+  c ? playClips(c, v, slow) : tts(text, slow);
+}
 function fillVoices() {
-  $("voice").innerHTML = `<option value="auto">British (automatic)</option><option value="mix">Mix accents — a new voice every time</option>` + voices.map(v => `<option value="${esc(v.name)}">${esc(vlabel(v))}</option>`).join("");
-  $("voice").value = S.voice; if ($("voice").value !== S.voice) $("voice").value = "auto";
+  $("voice").innerHTML = (A ? A.voices.map(v => `<option value="k:${v}">${KNAME[v] || v}</option>`).join("") + `<option value="k:mix">Natural · mix of both</option>` : "") + `<option value="auto">Phone voice · British (automatic)</option><option value="mix">Phone voices · mix accents</option>` + voices.map(v => `<option value="${esc(v.name)}">${esc(vlabel(v))}</option>`).join("");
+  $("voice").value = S.voice; if ($("voice").value !== S.voice) $("voice").value = A ? "k:" + A.voices[0] : "auto";
 }
 
 // ---------- progress ----------
@@ -162,7 +194,7 @@ const MODES = {
 // ---------- home ----------
 function show(id) { for (const s of ["home", "play", "list"]) $(s).style.display = s === id ? "block" : "none"; window.scrollTo(0, 0); }
 function home() {
-  speechSynthesis.cancel?.();
+  stopSound();
   const d = day(), learned = D.phrases.filter(p => st(p).box >= LEARNED).length;
   const due = dueNow().length, fr = fresh().length, str = streak();
   const pct = Math.min(100, Math.round(d.n / GOAL * 100));
@@ -209,7 +241,7 @@ function home() {
       <label class="f">New phrases per practice</label><select id="fresh">${[3, 5, 8, 12].map(n => `<option value="${n}">${n}</option>`).join("")}</select></div>
     <div class="card"><h2>For Stefania</h2><div class="sub">Copy your results and paste them into the chat. She checks your own sentences${ownNew ? ` (${ownNew} new)` : ""} and plans the next words.</div>
       <button style="margin-top:12px;width:100%" id="sum">Copy summary</button></div>`;
-  $("slow").onclick = () => { if (S.mute) { S.mute = false; S.slow = false; } else if (!S.slow) S.slow = true; else { S.slow = false; S.mute = true; speechSynthesis.cancel?.(); } save(); home(); S.mute ? toast("Sound is off. Tap 🔊 on a card to hear it once.", 2600) : speak("This is how I sound now."); };
+  $("slow").onclick = () => { if (S.mute) { S.mute = false; S.slow = false; } else if (!S.slow) S.slow = true; else { S.slow = false; S.mute = true; stopSound(); } save(); home(); S.mute ? toast("Sound is off. Tap 🔊 on a card to hear it once.", 2600) : speak("This is how I sound now."); };
   $("go").onclick = () => start("Practice", session());
   $("quiz").onclick = () => { const q = shuffle(openQuiz()).slice(0, 8).map(q => ({ k: "quiz", q })); q.length ? start("My mistakes", q) : toast("No open mistakes. Great!"); };
   $("sum").onclick = summary;
@@ -255,7 +287,7 @@ function list(lesson) {
   const say = p => speak(p.en + ". " + p.ex, false, true);
   document.querySelectorAll("[data-i]").forEach(b => b.onclick = () => say(ps[b.dataset.i]));
   document.querySelectorAll("[data-ru]").forEach(b => b.onclick = () => { b.textContent = ps[b.dataset.ru].ru; b.style.color = "var(--ink)"; });
-  $("all").onclick = () => { speechSynthesis.cancel(); ps.forEach(p => speechSynthesis.speak(utter(p.en + ". " + p.ex))); };
+  $("all").onclick = () => { stopSound(); const v = kvoice(), parts = ps.flatMap(p => [p.en, p.ex]); v && parts.every(x => A.ids.has(fnv(x))) ? playClips(parts, v, S.slow) : ps.forEach(p => tts(p.en + ". " + p.ex)); };
   show("list");
 }
 
